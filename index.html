@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Circuit Puzzle</title>
+<meta name="description" content="A programming-maze puzzle: write a colour-conditional robot program, collect every star, beat the clock." />
+<meta name="theme-color" content="#0B0F14" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icons/icon-192.png" />
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<div class="circuit-bg" aria-hidden="true"></div>
+
+<!-- ============================= START SCREEN ============================= -->
+<main id="view-start" class="view view--active">
+  <div class="start-card">
+    <p class="eyebrow">Zone01 / 01-edu cognitive test — reconstructed</p>
+    <h1 class="wordmark">CIRCUIT<span class="wordmark-accent">PUZZLE</span></h1>
+    <p class="tagline">Write a colour-conditional robot program. Collect every star. The clock never stops.</p>
+
+    <div id="last-attempt" class="last-attempt" hidden>
+      <span class="last-attempt__label">Last attempt</span>
+      <span id="last-attempt-value" class="last-attempt__value">—</span>
+    </div>
+
+    <button id="btn-start" class="btn btn--primary btn--large">
+      <span>Start new attempt</span>
+      <span class="btn__meta">90:00</span>
+    </button>
+
+    <button id="btn-how" class="btn btn--ghost">How it works</button>
+
+    <div id="install-banner" class="install-banner" hidden>
+      <span>Install Circuit Puzzle for one-tap access.</span>
+      <button id="btn-install" class="btn btn--small">Install</button>
+    </div>
+  </div>
+</main>
+
+<!-- ============================= HOW IT WORKS ============================= -->
+<div id="modal-how" class="modal" hidden>
+  <div class="modal__panel">
+    <button id="btn-how-close" class="modal__close" aria-label="Close">&times;</button>
+    <h2>How it works</h2>
+    <ul class="how-list">
+      <li><strong>Program F1.</strong> Execution always starts by calling F1 — it's the entry point, unconditionally.</li>
+      <li><strong>Every slot is a condition + a command.</strong> A slot only fires when the robot is standing on the matching tile colour (or always, if set to "any"). Purple slots only fire on purple, teal on teal, orange on orange.</li>
+      <li><strong>Five functions.</strong> F1 (purple), F2 (teal) and F3 (orange) are only reachable while standing on their colour. "0" and "1" are unconditional helper functions, unlocked on some puzzles.</li>
+      <li><strong>Collect every star.</strong> The board isn't solved by reaching one tile — every star on it has to be collected.</li>
+      <li><strong>Stepping off the path ends the attempt.</strong> Moving onto a blank (void) cell or off the grid edge is instant death for that puzzle — Reset and try again.</li>
+      <li><strong>The clock doesn't stop.</strong> One 90-minute timer covers the whole attempt across every puzzle in the pool. Dying on a puzzle doesn't end the attempt — only running out of time does.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================= PLAY SCREEN ============================= -->
+<main id="view-play" class="view">
+
+  <!-- 1. Timer row -->
+  <div class="timer-row">
+    <div class="timer-row__text">
+      <span class="timer-row__label">Time Left</span>
+      <span id="timer-value" class="timer-row__value">90m 0s</span>
+    </div>
+    <div class="timer-track" role="progressbar" aria-label="Exam time remaining">
+      <div id="timer-fill" class="timer-track__fill"></div>
+      <div id="timer-dot" class="timer-track__dot"></div>
+    </div>
+  </div>
+
+  <!-- 2. Level label -->
+  <div class="level-row">
+    <span id="level-label" class="level-label">Level 2</span>
+    <span id="level-name" class="level-name"></span>
+  </div>
+
+  <!-- 3. Control bar -->
+  <div class="control-bar">
+    <button id="btn-play" class="ctrl-btn ctrl-btn--play" title="Play / Pause" aria-label="Play or pause">
+      <svg viewBox="0 0 24 24" class="icon-play"><path d="M8 5v14l11-7z"/></svg>
+      <svg viewBox="0 0 24 24" class="icon-pause" hidden><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+    </button>
+    <button id="btn-step" class="ctrl-btn" title="Step" aria-label="Step one instruction">
+      <svg viewBox="0 0 24 24"><path d="M6 5l8 7-8 7V5zM17 5h2v14h-2z"/></svg>
+    </button>
+    <button id="btn-reset" class="ctrl-btn" title="Reset" aria-label="Reset run">
+      <svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+    </button>
+    <button id="btn-clear" class="ctrl-btn" title="Clear program" aria-label="Clear program">
+      <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>
+    </button>
+    <button id="btn-speed" class="ctrl-btn ctrl-btn--speed" title="Playback speed" aria-label="Change playback speed">
+      <svg viewBox="0 0 24 24"><path d="M7 5l6 7-6 7V5zM13 5l6 7-6 7V5z"/></svg>
+      <span id="speed-value" class="speed-value">1x</span>
+    </button>
+  </div>
+
+  <!-- 4. Message bar -->
+  <div id="message-bar" class="message-bar" hidden></div>
+
+  <!-- 5+8. Board + stack preview strip -->
+  <div class="board-area">
+    <div id="stack-strip" class="stack-strip" hidden></div>
+    <div id="board" class="board"></div>
+  </div>
+
+  <!-- 6. Program editor -->
+  <div id="program-editor" class="program-editor"></div>
+
+  <!-- 7. Toolbar palette -->
+  <div class="toolbar">
+    <div class="toolbar__row" id="toolbar-row1"></div>
+    <div class="toolbar__row" id="toolbar-row2"></div>
+  </div>
+
+  <button id="btn-quit" class="btn btn--ghost btn--quit">End attempt</button>
+</main>
+
+<!-- ============================= END SCREEN ============================= -->
+<main id="view-end" class="view">
+  <div class="start-card">
+    <p class="eyebrow">Time's up</p>
+    <h1 class="wordmark wordmark--small">ATTEMPT<span class="wordmark-accent">COMPLETE</span></h1>
+    <div id="end-summary" class="end-summary"></div>
+    <button id="btn-restart" class="btn btn--primary btn--large">
+      <span>Start new attempt</span>
+      <span class="btn__meta">90:00</span>
+    </button>
+  </div>
+</main>
+
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
